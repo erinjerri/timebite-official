@@ -41,6 +41,7 @@ const dayBounds = (now: Date) => {
 
 export class TaskStore {
   private actions: CanonicalAction[] = [];
+  private intervals = new Map<string, Array<{ start: Date; end?: Date }>>();
 
   list(now = new Date()) {
     return { actions: this.actions.map((action) => this.materialize(action, now)), ring: this.ring(now) };
@@ -58,6 +59,7 @@ export class TaskStore {
       executionState: "notStarted", status: "planned", createdAt: timestamp, updatedAt: timestamp
     };
     this.actions.push(action);
+    this.intervals.set(action.id, []);
     return action;
   }
 
@@ -69,10 +71,13 @@ export class TaskStore {
     if (action.executionState === "completed") throw new Error("completed actions cannot be restarted");
     const timestamp = now.toISOString();
     if (action.executionState === "running") {
+      const current = this.intervals.get(action.id)?.at(-1);
+      if (current) current.end = now;
       action.actualDuration = this.elapsed(action, now);
       action.executionState = "paused";
     } else {
       action.actualStart ??= timestamp;
+      this.intervals.get(action.id)?.push({ start: now });
       action.executionState = "running";
       action.status = "active";
     }
@@ -85,20 +90,18 @@ export class TaskStore {
   }
 
   private elapsed(action: CanonicalAction, now: Date): number {
-    const start = action.actualStart ? new Date(action.actualStart).getTime() : now.getTime();
-    return Math.max(0, Math.round((now.getTime() - start) / 1000) + (action.actualDuration ?? 0));
+    return Math.max(0, Math.round((this.intervals.get(action.id) ?? []).reduce(
+      (sum, interval) => sum + Math.max(0, (interval.end ?? now).getTime() - interval.start.getTime()), 0
+    ) / 1000));
   }
 
   private ring(now: Date): RingProgress {
     const { start, noon, end } = dayBounds(now);
     let amSeconds = 0;
     let pmSeconds = 0;
-    for (const action of this.actions) {
-      if (!action.actualStart) continue;
-      const actionStart = new Date(action.actualStart);
-      const actionEnd = action.executionState === "running" ? now : new Date(action.updatedAt);
-      const rangeStart = Math.max(actionStart.getTime(), start.getTime());
-      const rangeEnd = Math.min(actionEnd.getTime(), end.getTime());
+    for (const intervals of this.intervals.values()) for (const interval of intervals) {
+      const rangeStart = Math.max(interval.start.getTime(), start.getTime());
+      const rangeEnd = Math.min((interval.end ?? now).getTime(), end.getTime());
       if (rangeEnd <= rangeStart) continue;
       const amEnd = Math.min(rangeEnd, noon.getTime());
       amSeconds += Math.max(0, amEnd - rangeStart) / 1000;

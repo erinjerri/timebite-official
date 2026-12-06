@@ -14,4 +14,9 @@ test("creates canonical actions and toggles a single active timer", () => {
   assert.equal(paused.executionState, "paused");
   assert.equal(paused.actualDuration, 60);
   assert.equal(store.list(now).ring.totalSeconds, 60);
+  const resumed = store.toggleTimer(action.id, new Date("2026-12-05T09:12:00.000Z"));
+  assert.equal(resumed.actualDuration, 60);
+  const pausedAgain = store.toggleTimer(action.id, new Date("2026-12-05T09:13:00.000Z"));
+  assert.equal(pausedAgain.actualDuration, 120);
+  assert.equal(store.list(new Date("2026-12-05T09:14:00.000Z")).ring.totalSeconds, 120);
 });
