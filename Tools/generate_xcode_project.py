@@ -87,7 +87,7 @@ for name, sdk, deployment_key, deployment, family, supported, bundle in platform
             settings["ENABLE_APP_SANDBOX"] = "YES"
         if name == "TimeBiteiOS":
             settings["CODE_SIGN_STYLE"] = "Automatic"
-            settings["DEVELOPMENT_TEAM"] = "YBBYS93T5A"
+            settings["DEVELOPMENT_TEAM"] = "DHFA4423Z8"
             settings["CODE_SIGN_ENTITLEMENTS"] = "Apps/TimeBiteiOS/TimeBiteiOS.entitlements"
             settings["INFOPLIST_KEY_NSCameraUsageDescription"] = (
                 "TimeBite uses the camera to scan handwritten plans you choose to import."

@@ -52,8 +52,15 @@ public struct CompanionCommand: Codable, Equatable, Sendable {
     public var actionID: UUID
     public var sessionID: UUID?
     public var revision: UInt64?
+    public var title: String? = nil
+    public var plannedMinutes: Int? = nil
     public init(type: String, action: CompanionAction) {
         id = UUID(); self.type = type; actionID = action.id
         sessionID = action.session?.id; revision = action.session?.revision
+    }
+    public init(createTitle: String, plannedMinutes: Int) {
+        id = UUID(); type = "create"; actionID = UUID()
+        sessionID = nil; revision = nil
+        title = createTitle; self.plannedMinutes = plannedMinutes
     }
 }

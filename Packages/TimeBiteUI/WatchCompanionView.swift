@@ -5,6 +5,8 @@ import TimeBiteCore
 public struct WatchCompanionView: View {
     @StateObject private var bridge = PairedWatchBridge.shared
     @State private var period = "AM"
+    @State private var title = ""
+    @State private var minutes = 25
     public init() {}
     public var body: some View {
         ScrollView {
@@ -12,6 +14,17 @@ public struct WatchCompanionView: View {
                 Text("TimeBite").font(.headline)
                 Text(bridge.status).font(.caption2)
                 Button("Refresh from iPhone") { bridge.requestRefresh() }
+                Text("Create Action").font(.headline)
+                TextField("Action title", text: $title)
+                    .accessibilityHint("Use the Watch dictation button to speak an action")
+                Picker("Duration", selection: $minutes) {
+                    ForEach([5, 10, 15, 25, 30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
+                }
+                Button("Submit") {
+                    bridge.send(CompanionCommand(createTitle: title, plannedMinutes: minutes))
+                    title = ""
+                }.disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || bridge.state?.isStale() != false)
+                Text("TimeBite actions").font(.headline)
                 if let state = bridge.state {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         if state.isStale(at: context.date) { Text("Stale · reconnect iPhone").foregroundStyle(.orange) }

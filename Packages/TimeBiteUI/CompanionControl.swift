@@ -20,6 +20,15 @@ extension ActivityLoopController {
         let defaults = UserDefaults.standard
         var applied = defaults.stringArray(forKey: "timebite.companion.applied") ?? []
         if applied.contains(command.id.uuidString) { return }
+        if command.type == "create" {
+            guard let title = command.title?.trimmingCharacters(in: .whitespacesAndNewlines), !title.isEmpty,
+                  let minutes = command.plannedMinutes, minutes > 0 else { throw CompanionControlError.invalid }
+            create(title: title, minutes: minutes)
+            if let errorMessage { throw NSError(domain: "TimeBite", code: 1, userInfo: [NSLocalizedDescriptionKey: errorMessage]) }
+            applied.append(command.id.uuidString)
+            defaults.set(Array(applied.suffix(256)), forKey: "timebite.companion.applied")
+            return
+        }
         guard let action = snapshot.actions.first(where: { $0.id == command.actionID }) else { throw CompanionControlError.stale }
         if command.type == "start" {
             guard command.sessionID == nil, currentSession == nil, action.executionState != .completed else { throw CompanionControlError.stale }
