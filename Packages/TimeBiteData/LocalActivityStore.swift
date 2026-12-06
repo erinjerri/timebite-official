@@ -73,6 +73,14 @@ public final class LocalActivityStore {
         }
     }
 
+    public func saveProject(_ project: Project) throws {
+        try update { state in
+            if let index = state.projects.firstIndex(where: { $0.id == project.id }) {
+                state.projects[index] = project
+            } else { state.projects.append(project) }
+        }
+    }
+
     @discardableResult
     public func createAction(title: String, targetDuration: TimeInterval, at date: Date = Date()) throws -> Action {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)

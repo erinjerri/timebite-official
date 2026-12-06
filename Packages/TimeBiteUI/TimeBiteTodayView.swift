@@ -80,6 +80,7 @@ public struct TimeBiteTodayView: View {
     @ObservedObject private var activity: ActivityLoopController
     @StateObject private var calendar = CalendarActivityController()
     @StateObject private var capture = HandwrittenPlanCaptureController()
+    @StateObject private var voiceCapture = VoicePlanCaptureController()
     @State private var title = ""
     @State private var durationHours = 0
     @State private var durationMinutes = 30
@@ -106,7 +107,8 @@ public struct TimeBiteTodayView: View {
             .frame(maxWidth: 720)
             .padding(.horizontal, 24)
             .padding(.top, 24)
-            .padding(.bottom, 32)
+            // Keep the final controls clear of the tab bar and home indicator.
+            .padding(.bottom, 112)
             .frame(maxWidth: .infinity)
         }
         .background {
@@ -150,9 +152,10 @@ public struct TimeBiteTodayView: View {
                 activity.errorMessage = nil
                 calendar.errorMessage = nil
                 capture.errorMessage = nil
+                voiceCapture.errorMessage = nil
             }
         } message: {
-            Text(activity.errorMessage ?? calendar.errorMessage ?? capture.errorMessage ?? "")
+            Text(activity.errorMessage ?? calendar.errorMessage ?? capture.errorMessage ?? voiceCapture.errorMessage ?? "")
         }
     }
 
@@ -165,7 +168,7 @@ public struct TimeBiteTodayView: View {
     private var progressSection: some View {
         VStack(spacing: 18) {
             TimelineView(.periodic(from: .now, by: 30)) { context in
-                TrackedDayRingView(summary: activity.todaySummary(at: context.date), snapshot: activity.snapshot, now: context.date)
+                HalfDayActivityRings(summary: activity.todaySummary(at: context.date))
             }
             healthCaptureStatus
 
@@ -225,43 +228,51 @@ public struct TimeBiteTodayView: View {
             TimelineView(.periodic(from: .now, by: 1)) { timeline in
                 sectionCard {
                     sectionTitle("Live Action")
-                    VStack(alignment: .center, spacing: 16) {
-                        ActivityRingView(
+                    VStack(spacing: 14) {
+                        Text(action.title)
+                            .font(TimeBiteTypography.font(.title3, weight: .semibold))
+                            .foregroundStyle(primaryText)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ActivityRingControl(
                             progress: session.ringProgress(at: timeline.date),
                             label: formatted(session.elapsed(at: timeline.date)),
-                            secondaryLabel: "Elapsed",
-                            accentColor: accent,
-                            lineWidth: 16
-                        )
+                            detail: session.status == .running ? "TAP TO PAUSE" : "TAP TO RESUME",
+                            systemImage: session.status == .running ? "pause.fill" : "play.fill",
+                            accentColor: accent
+                        ) { session.status == .running ? activity.pause() : activity.resume() }
                         .frame(width: 248, height: 248)
-
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(action.title)
-                                .font(TimeBiteTypography.font(.title3, weight: .semibold))
-                                .foregroundStyle(primaryText)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text("\(durationLabel(session.elapsed(at: timeline.date))) elapsed")
-                                .font(TimeBiteTypography.font(.caption))
-                                .foregroundStyle(secondaryText)
-                            AdaptiveRow {
-                                Button(session.status == .running ? "Pause" : "Resume") {
-                                    session.status == .running ? activity.pause() : activity.resume()
-                                }
-                                .buttonStyle(.bordered)
-                                Button("Complete") { activity.complete() }
-                                    .buttonStyle(.borderedProminent)
-                            }
-                        }
-                        Spacer(minLength: 0)
+                        Text("\(durationLabel(session.elapsed(at: timeline.date))) elapsed")
+                            .font(TimeBiteTypography.font(.caption))
+                            .foregroundStyle(secondaryText)
+                        Button("Complete action") { activity.complete() }
+                            .buttonStyle(.bordered)
                     }
+                    .frame(maxWidth: .infinity)
                 }
             }
         } else {
             sectionCard {
                 sectionTitle("Live Action")
-                ActivityRingView(progress: 0, label: "No active action", secondaryLabel: "Start an action to track time", accentColor: accent, lineWidth: 16)
-                    .frame(width: 248, height: 248)
-                    .frame(maxWidth: .infinity)
+                VStack(spacing: 14) {
+                    if let action = nextAction {
+                        Text(action.title)
+                            .font(TimeBiteTypography.font(.title3, weight: .semibold))
+                            .foregroundStyle(primaryText)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ActivityRingControl(progress: 0, label: "00:00",
+                                            detail: "TAP TO START", systemImage: "play.fill", accentColor: accent) {
+                            activity.start(action)
+                        }
+                        .frame(width: 248, height: 248)
+                    } else {
+                        ActivityRingControl(progress: 0, label: "00:00", detail: "NO ACTION SELECTED",
+                                            systemImage: "play.fill", accentColor: accent, action: nil)
+                        .frame(width: 248, height: 248)
+                    }
+                }
+                .frame(maxWidth: .infinity)
             }
         }
     }
@@ -271,9 +282,6 @@ public struct TimeBiteTodayView: View {
             HStack {
                 sectionTitle("Create Action")
                 Spacer()
-                HandwrittenPlanCaptureButton(capture: capture, onSave: { draft in
-                    activity.importCaptureDraft(draft)
-                }, iconOnly: true)
             }
             TextField("Add an action to your goal or project.", text: $title, axis: .vertical)
                 .textFieldStyle(.plain)
@@ -289,6 +297,28 @@ public struct TimeBiteTodayView: View {
                 .contentShape(Rectangle())
                 .onTapGesture { actionFieldFocused = true }
                 .accessibilityLabel("Action title")
+            AdaptiveRow {
+                HandwrittenPlanCaptureButton(capture: capture, onSave: { draft in
+                    activity.importCaptureDraft(draft)
+                }, iconOnly: true)
+                Button {
+                    voiceCapture.toggle { transcript in
+                        capture.review(rawText: transcript, source: "voice")
+                    }
+                } label: {
+                    Image(systemName: voiceCapture.isRecording ? "stop.fill" : "mic.fill")
+                        .frame(minWidth: 44, minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityLabel(voiceCapture.isRecording ? "Stop voice capture" : "Start voice capture")
+                Button("Submit") { submitAction() }
+                    .font(TimeBiteTypography.font(.body, weight: .semibold))
+                    .frame(minWidth: 88, minHeight: 44)
+                    .foregroundStyle(.white)
+                    .background(TimeBitePalette.accentFill, in: Rectangle())
+                    .disabled(!canCreate)
+                    .opacity(canCreate ? 1 : 0.55)
+            }
             Text("Duration").font(TimeBiteTypography.font(.body, weight: .semibold))
             AdaptiveRow {
                 Picker("Hours", selection: $durationHours) {
@@ -305,17 +335,14 @@ public struct TimeBiteTodayView: View {
             Text("\(durationLabel(Double(minutes) * 60)) total")
                 .font(TimeBiteTypography.font(.caption))
                 .foregroundStyle(secondaryText)
-            Button("Create Action") {
-                activity.create(title: title, minutes: minutes)
-                if activity.errorMessage == nil { title = ""; actionFieldFocused = false }
-            }
-            .font(TimeBiteTypography.font(.body, weight: .semibold))
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 44)
-            .foregroundStyle(.white)
-            .background(TimeBitePalette.accentFill, in: Rectangle())
-            .disabled(!canCreate)
-            .opacity(canCreate ? 1 : 0.55)
+        }
+    }
+
+    private func submitAction() {
+        activity.create(title: title, minutes: minutes)
+        if activity.errorMessage == nil {
+            title = ""
+            actionFieldFocused = false
         }
     }
 
@@ -399,10 +426,10 @@ public struct TimeBiteTodayView: View {
         }
         .padding(16)
         .background(
-            Rectangle()
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .fill(surface)
                 .overlay(
-                    Rectangle()
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
                         .stroke(TimeBitePalette.border(for: colorScheme), lineWidth: 1)
                 )
 
@@ -411,18 +438,25 @@ public struct TimeBiteTodayView: View {
 
     private var errorIsPresented: Binding<Bool> {
         Binding(
-            get: { activity.errorMessage != nil || calendar.errorMessage != nil || capture.errorMessage != nil },
+            get: { activity.errorMessage != nil || calendar.errorMessage != nil || capture.errorMessage != nil || voiceCapture.errorMessage != nil },
             set: { shown in
                 if !shown {
                     activity.errorMessage = nil
                     calendar.errorMessage = nil
                     capture.errorMessage = nil
+                    voiceCapture.errorMessage = nil
                 }
             }
         )
     }
 
     private var accent: Color { TimeBitePalette.teal }
+    private var nextAction: Action? {
+        activity.snapshot.actions
+            .filter { $0.executionState == .notStarted }
+            .sorted { $0.createdAt < $1.createdAt }
+            .first
+    }
     private var surface: Color { TimeBitePalette.surface(for: colorScheme) }
     private var elevatedSurface: Color { TimeBitePalette.elevatedSurface(for: colorScheme) }
     private var primaryText: Color { TimeBitePalette.primaryText(for: colorScheme) }
@@ -439,6 +473,175 @@ public struct TimeBiteTodayView: View {
     private func formatted(_ seconds: TimeInterval) -> String {
         let total = max(0, Int(seconds))
         return String(format: "%02d:%02d", total / 60, total % 60)
+    }
+}
+
+/// The dark, two-window activity presentation. It intentionally uses only
+/// opaque CYRA colors: duration and position carry the information, never a
+/// gradient or a glow.
+private struct HalfDayActivityRings: View {
+    let summary: TodayActivitySummary
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var midday: Date {
+        Calendar.current.date(bySettingHour: 12, minute: 0, second: 0, of: summary.dayInterval.start)
+            ?? summary.dayInterval.start.addingTimeInterval(summary.dayInterval.duration / 2)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("HALF-DAY RINGS")
+                    .font(TimeBiteTypography.font(.headline, weight: .semibold))
+                Text("Captured activity by 12-hour window")
+                    .font(TimeBiteTypography.font(.body))
+                    .foregroundStyle(TimeBitePalette.secondaryText(for: colorScheme))
+            }
+            HalfDayRingCard(title: "12:00 AM–12:00 PM", shortTitle: "AM",
+                            interval: DateInterval(start: summary.dayInterval.start, end: midday), entries: summary.entries)
+            HalfDayRingCard(title: "12:00 PM–12:00 AM", shortTitle: "PM",
+                            interval: DateInterval(start: midday, end: summary.dayInterval.end), entries: summary.entries)
+            HStack(spacing: 14) {
+                Label("Planned", systemImage: "circle")
+                Label("Captured", systemImage: "circle.fill")
+            }
+            .font(TimeBiteTypography.font(.caption, weight: .semibold))
+            .foregroundStyle(TimeBitePalette.secondaryText(for: colorScheme))
+            .frame(maxWidth: .infinity)
+        }
+        .padding(16)
+        .background(TimeBitePalette.surface(for: colorScheme), in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(TimeBitePalette.border(for: colorScheme), lineWidth: 1))
+    }
+}
+
+private struct HalfDayRingCard: View {
+    let title: String
+    let shortTitle: String
+    let interval: DateInterval
+    let entries: [TodayActivityEntry]
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var segments: [(TodayActivityEntry, DateInterval)] {
+        entries.compactMap { entry in
+            guard let occupied = entry.occupiedInterval else { return nil }
+            let clipped = occupied.clamped(to: interval)
+            return clipped.duration > 0 ? (entry, clipped) : nil
+        }
+    }
+    private var captured: TimeInterval { IntervalAggregation.mergedDuration(segments.map(\.1)) }
+    private var progress: Double { interval.duration > 0 ? min(1, captured / interval.duration) : 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(TimeBiteTypography.font(.body, weight: .semibold))
+                    Text("\(duration(captured)) captured of \(duration(interval.duration))")
+                        .font(TimeBiteTypography.font(.caption))
+                        .foregroundStyle(TimeBitePalette.secondaryText(for: colorScheme))
+                }
+                Spacer()
+                Text("\(Int((progress * 100).rounded()))%")
+                    .font(TimeBiteTypography.font(.body, weight: .semibold))
+                    .foregroundStyle(TimeBitePalette.teal)
+            }
+            HStack(spacing: 16) {
+                ZStack {
+                    Circle().stroke(TimeBitePalette.elevatedSurface(for: colorScheme), lineWidth: 16)
+                    ForEach(segments.indices, id: \.self) { index in
+                        let segment = segments[index]
+                        Circle().trim(from: fraction(segment.1.start), to: fraction(segment.1.end))
+                            .stroke(color(for: segment.0.source), style: StrokeStyle(lineWidth: 16, lineCap: .round))
+                            .rotationEffect(.degrees(-90))
+                    }
+                    VStack(spacing: 3) {
+                        Text(shortTitle).font(TimeBiteTypography.font(.title2, weight: .semibold))
+                        Text(duration(captured)).font(TimeBiteTypography.font(.caption, weight: .semibold))
+                            .foregroundStyle(TimeBitePalette.teal)
+                    }
+                }
+                .frame(width: 142, height: 142)
+                VStack(alignment: .leading, spacing: 8) {
+                    if segments.isEmpty {
+                        Text("No activity captured in this window.")
+                            .foregroundStyle(TimeBitePalette.secondaryText(for: colorScheme))
+                    } else {
+                        ForEach(segments.prefix(4).indices, id: \.self) { index in
+                            let segment = segments[index]
+                            HStack(spacing: 7) {
+                                Circle().fill(color(for: segment.0.source)).frame(width: 8, height: 8)
+                                Text(segment.0.title).lineLimit(1)
+                                Spacer(minLength: 0)
+                                Text(duration(segment.1.duration))
+                                    .foregroundStyle(TimeBitePalette.secondaryText(for: colorScheme))
+                            }
+                        }
+                    }
+                }
+                .font(TimeBiteTypography.font(.caption, weight: .semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(14)
+        .background(TimeBitePalette.elevatedSurface(for: colorScheme).opacity(0.72), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(TimeBitePalette.border(for: colorScheme), lineWidth: 1))
+    }
+
+    private func fraction(_ date: Date) -> Double { min(1, max(0, date.timeIntervalSince(interval.start) / interval.duration)) }
+    private func color(for source: TodayActivitySource) -> Color {
+        switch source { case .timeBite: return TimeBitePalette.teal; case .calendar: return TimeBitePalette.blue; case .health: return TimeBitePalette.green }
+    }
+    private func duration(_ seconds: TimeInterval) -> String {
+        let minutes = max(0, Int(seconds / 60))
+        return minutes >= 60 ? "\(minutes / 60) hr \(minutes % 60) min" : "\(minutes) min"
+    }
+}
+
+private struct ActivityRingControl: View {
+    let progress: Double
+    let label: String
+    let detail: String
+    let systemImage: String
+    let accentColor: Color
+    let action: (() -> Void)?
+
+    init(progress: Double, label: String, detail: String, systemImage: String,
+         accentColor: Color, action: (() -> Void)? = nil) {
+        self.progress = progress
+        self.label = label
+        self.detail = detail
+        self.systemImage = systemImage
+        self.accentColor = accentColor
+        self.action = action
+    }
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(accentColor.opacity(0.22), style: StrokeStyle(lineWidth: 18, lineCap: .round))
+            Circle().trim(from: 0, to: min(1, max(0, progress)))
+                .stroke(accentColor, style: StrokeStyle(lineWidth: 18, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            VStack(spacing: 9) {
+                Text(label).font(TimeBiteTypography.font(.title, weight: .semibold)).monospacedDigit()
+                if let action {
+                    Button(action: action) {
+                        Image(systemName: systemImage).font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(Color.black).frame(width: 56, height: 56)
+                            .background(accentColor, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(detail.lowercased())
+                } else {
+                    Image(systemName: systemImage).font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(accentColor).frame(width: 56, height: 56)
+                        .overlay(Circle().stroke(accentColor.opacity(0.45), lineWidth: 1))
+                }
+                Text(detail).font(TimeBiteTypography.font(.caption, weight: .semibold)).tracking(1.4)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .contain)
     }
 }
 #endif

@@ -94,11 +94,15 @@ public final class ActivityLoopController: ObservableObject {
         perform { try store.saveGoal(goal) }
     }
 
+    public func saveProject(_ project: Project) {
+        perform { try store.saveProject(project) }
+    }
+
     public func create(title: String, minutes: Int) {
         perform { _ = try store.createAction(title: title, targetDuration: Double(minutes) * 60) }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(visionOS)
     func importCaptureDraft(_ draft: TimeBiteCaptureDraft) {
         perform {
             _ = try store.importPlan(
@@ -189,7 +193,7 @@ public final class ActivityLoopController: ObservableObject {
 
 public struct ActivityLoopView: View {
     @StateObject private var controller = ActivityLoopController()
-    #if os(iOS)
+    #if os(iOS) || os(visionOS)
     @StateObject private var capture = HandwrittenPlanCaptureController()
     #endif
     @State private var draftTitle = ""
@@ -204,7 +208,7 @@ public struct ActivityLoopView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     currentActivity
                     createForm
-                    #if os(iOS)
+                    #if os(iOS) || os(visionOS)
                     captureForm
                     #endif
                     healthPanel
@@ -224,7 +228,7 @@ public struct ActivityLoopView: View {
             } message: {
                 Text(controller.errorMessage ?? "")
             }
-            #if os(iOS)
+    #if os(iOS) || os(visionOS)
             .alert("Capture error", isPresented: Binding(
                 get: { capture.errorMessage != nil },
                 set: { if !$0 { capture.errorMessage = nil } }
@@ -280,7 +284,7 @@ public struct ActivityLoopView: View {
         }
     }
 
-    #if os(iOS)
+    #if os(iOS) || os(visionOS)
     private var captureForm: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Paper capture").font(TimeBiteTypography.font(.headline))

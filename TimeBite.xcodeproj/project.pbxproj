@@ -369,6 +369,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "TimeBite displays your existing calendar events beside planned focus blocks so you can schedule without conflicts.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "TimeBite uses the camera to scan handwritten plans you choose to import.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "TimeBite uses the microphone only when you choose to dictate a plan.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "TimeBite turns your dictated plan into editable goals and actions on your device.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "TimeBite uses your sleep and workout duration to show how your day is allocated.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -435,6 +437,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "TimeBite displays your existing calendar events beside planned focus blocks so you can schedule without conflicts.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "TimeBite uses the camera to scan handwritten plans you choose to import.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "TimeBite uses the microphone only when you choose to dictate a plan.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "TimeBite turns your dictated plan into editable goals and actions on your device.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "TimeBite uses your sleep and workout duration to show how your day is allocated.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";

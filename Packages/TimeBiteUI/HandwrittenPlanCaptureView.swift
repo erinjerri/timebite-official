@@ -1,11 +1,14 @@
 import SwiftUI
 import TimeBiteData
 
-#if os(iOS)
+#if os(iOS) || os(visionOS)
 import ImageIO
+import PhotosUI
 import UIKit
 import Vision
+#if os(iOS)
 import VisionKit
+#endif
 
 struct TimeBiteCaptureDraft: Codable, Equatable {
     var project: String
@@ -53,7 +56,14 @@ final class HandwrittenPlanCaptureController: ObservableObject {
     @Published var reviewState: HandwrittenPlanReviewState?
     @Published var errorMessage: String?
 
-    var canScan: Bool { VNDocumentCameraViewController.isSupported }
+    var canScan: Bool {
+        #if os(iOS)
+        return VNDocumentCameraViewController.isSupported
+        #else
+        // visionOS intentionally has no app-accessible device camera.
+        return false
+        #endif
+    }
 
     func startScan() {
         guard canScan else {
@@ -84,11 +94,30 @@ final class HandwrittenPlanCaptureController: ObservableObject {
             isRecognizing = false
         }
     }
+
+    func recognize(imageData: Data) {
+        guard let image = UIImage(data: imageData) else {
+            errorMessage = HandwrittenPlanCaptureError.recognitionFailed.localizedDescription
+            return
+        }
+        recognize(images: [image])
+    }
+
+    func review(rawText: String, source: String) {
+        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            errorMessage = HandwrittenPlanCaptureError.emptyRecognition.localizedDescription
+            return
+        }
+        var draft = TimeBiteCaptureParser.parse(rawText: trimmed)
+        draft.source = source
+        reviewState = HandwrittenPlanReviewState(image: nil, draft: draft)
+    }
 }
 
 struct HandwrittenPlanReviewState: Identifiable {
     let id = UUID()
-    let image: UIImage
+    let image: UIImage?
     var draft: TimeBiteCaptureDraft
 }
 
@@ -133,6 +162,12 @@ enum TimeBiteCaptureParser {
         for rawLine in rawText.components(separatedBy: .newlines) {
             let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !line.isEmpty else { continue }
+            if let value = value(after: "goal:", in: line) {
+                goal = value; section = .goal; continue
+            }
+            if let value = value(after: "project:", in: line) {
+                project = value; section = .project; continue
+            }
             switch line.uppercased() {
             case "PROJECT":
                 section = .project
@@ -182,6 +217,11 @@ enum TimeBiteCaptureParser {
         existing.isEmpty ? line : "\(existing) \(line)"
     }
 
+    private static func value(after prefix: String, in line: String) -> String? {
+        guard line.lowercased().hasPrefix(prefix) else { return nil }
+        return String(line.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private static func parseTask(_ line: String) -> TimeBiteCaptureTaskDraft {
         let pattern = #"(?i)\s*[-–—:]?\s*(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|m|min|mins|minute|minutes)\s*$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
@@ -204,23 +244,41 @@ struct HandwrittenPlanCaptureButton: View {
     @ObservedObject var capture: HandwrittenPlanCaptureController
     let onSave: (TimeBiteCaptureDraft) -> Void
     var iconOnly = false
+    @State private var selectedPhoto: PhotosPickerItem?
 
     var body: some View {
-        Button {
-            capture.startScan()
-        } label: {
-            Group {
-                if iconOnly {
-                    Image(systemName: "doc.viewfinder")
-                        .frame(minWidth: 44, minHeight: 44)
-                } else {
-                    Label("Scan Handwritten Plan", systemImage: "doc.viewfinder")
+        Group {
+            #if os(iOS)
+            Menu {
+                Button("Scan document", systemImage: "doc.viewfinder") { capture.startScan() }
+                photoImporter
+            } label: {
+                buttonLabel
+            }
+            .buttonStyle(.bordered)
+            #else
+            PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                buttonLabel
+            }
+            .buttonStyle(.bordered)
+            #endif
+        }
+        .onChange(of: selectedPhoto) { item in
+            guard let item else { return }
+            Task {
+                do {
+                    guard let data = try await item.loadTransferable(type: Data.self) else {
+                        throw HandwrittenPlanCaptureError.recognitionFailed
+                    }
+                    capture.recognize(imageData: data)
+                } catch {
+                    capture.errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 }
             }
         }
-        .buttonStyle(.bordered)
-        .accessibilityLabel("Scan handwritten plan")
+        .accessibilityLabel("Import or scan handwritten plan")
         .disabled(capture.isRecognizing)
+        #if os(iOS)
         .sheet(isPresented: $capture.isScannerPresented) {
             DocumentScannerView { result in
                 capture.isScannerPresented = false
@@ -234,6 +292,7 @@ struct HandwrittenPlanCaptureButton: View {
                 }
             }
         }
+        #endif
         .sheet(item: $capture.reviewState) { state in
             HandwrittenPlanReviewView(state: state) { draft in
                 onSave(draft)
@@ -248,6 +307,21 @@ struct HandwrittenPlanCaptureButton: View {
                     .padding()
                     .background(.regularMaterial, in: Rectangle())
             }
+        }
+    }
+
+    @ViewBuilder private var buttonLabel: some View {
+        if iconOnly {
+            Image(systemName: "doc.viewfinder")
+                .frame(minWidth: 44, minHeight: 44)
+        } else {
+            Label("Import Handwritten Plan", systemImage: "doc.viewfinder")
+        }
+    }
+
+    private var photoImporter: some View {
+        PhotosPicker(selection: $selectedPhoto, matching: .images) {
+            Label("Choose photo", systemImage: "photo")
         }
     }
 }
@@ -271,10 +345,14 @@ struct HandwrittenPlanReviewView: View {
         NavigationStack {
             Form {
                 Section("Scanned page") {
-                    Image(uiImage: state.image)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(maxHeight: 260)
+                    if let image = state.image {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxHeight: 260)
+                    } else {
+                        Label("Voice or pasted plan", systemImage: "waveform")
+                    }
                 }
                 Section("Recognized text") {
                     TextEditor(text: $state.draft.rawRecognizedText)
@@ -335,6 +413,7 @@ enum DocumentScannerResult {
     case failure(Error)
 }
 
+#if os(iOS)
 struct DocumentScannerView: UIViewControllerRepresentable {
     fileprivate let completion: (DocumentScannerResult) -> Void
 
@@ -371,6 +450,7 @@ struct DocumentScannerView: UIViewControllerRepresentable {
         }
     }
 }
+#endif
 
 private extension CGImagePropertyOrientation {
     init(_ orientation: UIImage.Orientation) {
