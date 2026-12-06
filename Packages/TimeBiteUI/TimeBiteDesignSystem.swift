@@ -85,9 +85,23 @@ struct StagePips: View {
 }
 
 #if os(iOS)
+/// The task-list launch surface for builds that should bypass onboarding.
+/// `TimeBiteRootView` retains the existing onboarding flow for builds that use it.
+public struct TimeBiteTaskListLaunchView: View {
+    public init() {}
+
+    public var body: some View {
+        TimeBiteTabsView()
+            .preferredColorScheme(.dark)
+    }
+}
+
 struct TimeBiteTabsView: View {
     @StateObject private var activity = ActivityLoopController()
     @State private var goalTitle = ""
+    @State private var projectTitle = ""
+    @State private var isCreateGoalButtonHovered = false
+    @State private var isPastePlanPresented = false
     @StateObject private var relay = CompanionRelayClient()
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
@@ -136,13 +150,29 @@ struct TimeBiteTabsView: View {
         screen("Keep the destination in view.", subtitle: "GOALS / PROJECTS") {
             SquareTile(kicker: "Create Goal") {
                 TextField("Goal title", text: $goalTitle)
-                Button("Create Goal") {
+                TextField("Project name (optional)", text: $projectTitle)
+                Button {
                     let title = goalTitle.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !title.isEmpty else { return }
                     var goal = Goal(title: title)
                     goal.goalType = "Short Term"; goal.focus = "Work"; goal.lifeArea = "Work"
-                    activity.saveGoal(goal); goalTitle = ""
-                }.disabled(goalTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    activity.saveGoal(goal)
+                    let project = projectTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !project.isEmpty { activity.saveProject(Project(title: project, goalID: goal.id)) }
+                    goalTitle = ""; projectTitle = ""
+                } label: {
+                    Text("Create Goal")
+                        .font(TimeBiteTypography.font(.body, weight: .semibold))
+                        .foregroundStyle(Color.black)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(TimeBitePalette.blue.opacity(isCreateGoalButtonHovered ? 0.76 : 1), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .onHover { isCreateGoalButtonHovered = $0 }
+                .disabled(goalTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .opacity(goalTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.48 : 1)
+                Button("Paste goals and actions") { isPastePlanPresented = true }
+                    .buttonStyle(.bordered)
             }
             if activity.snapshot.goals.isEmpty && activity.snapshot.projects.isEmpty {
                 SquareTile(kicker: "Your altitude") {
@@ -162,17 +192,19 @@ struct TimeBiteTabsView: View {
             ForEach(activity.snapshot.projects.filter { project in project.goalID == nil || !activity.snapshot.goals.contains(where: { $0.id == project.goalID }) }) { project in
                 SquareTile(kicker: "Project") { projectRow(project) }
             }
+            SquareTile(kicker: "Action board") { ActionKanbanBoard(actions: activity.snapshot.actions) }
         }
+        .sheet(isPresented: $isPastePlanPresented) { BulkPlanPasteView(activity: activity) }
     }
 
     private func goalChoices(_ goal: Goal) -> some View {
         VStack(alignment: .leading) {
-            Picker("Goal Type", selection: Binding(get: { goal.goalType ?? "Short Term" }, set: {
+            Picker("Goal Length", selection: Binding(get: { goal.goalType ?? "Short Term" }, set: {
                 var updated = goal; updated.goalType = $0; activity.saveGoal(updated)
             })) {
                 ForEach(["Short Term", "Intermediate", "Long Term"], id: \.self) { Text($0).tag($0) }
             }
-            Picker("Goal Focus", selection: Binding(get: { goal.focus ?? "Work" }, set: {
+            Picker("Goal Category", selection: Binding(get: { goal.focus ?? "Work" }, set: {
                 var updated = goal; updated.focus = $0
                 if ["Debt Payoff", "Savings", "Investing"].contains($0) { updated.lifeArea = "Finance" }
                 activity.saveGoal(updated)
