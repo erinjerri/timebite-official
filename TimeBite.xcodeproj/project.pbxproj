@@ -11,6 +11,7 @@
 		69C396106F399EEE0E6F6A0D /* TimeBiteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 72877651EB862F38293FF519 /* TimeBiteCore */; };
 		744D4262BFE6F67D219BE48F /* TimeBiteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 72877651EB862F38293FF519 /* TimeBiteCore */; };
 		99865BBFA41592C4642F02E0 /* TimeBiteUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2508409559792B53B6F4F906 /* TimeBiteUI */; };
+		AAA100000000000000000001 /* TimeBiteWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 540379A44D02B096882A292C /* TimeBiteWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AE4FEF86F1F1076E3F1FCB84 /* TimeBiteUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2508409559792B53B6F4F906 /* TimeBiteUI */; };
 		BB967317C671D45CF98439FF /* TimeBiteData in Frameworks */ = {isa = PBXBuildFile; productRef = 4772DFE59005F2DF4A5861F6 /* TimeBiteData */; };
 		BCAB07183BF0FE71B88C73C2 /* TimeBiteCore in Frameworks */ = {isa = PBXBuildFile; productRef = 72877651EB862F38293FF519 /* TimeBiteCore */; };
@@ -23,18 +24,32 @@
 		F46967D30F1207D5ABC118EF /* TimeBiteData in Frameworks */ = {isa = PBXBuildFile; productRef = 4772DFE59005F2DF4A5861F6 /* TimeBiteData */; };
 		F8914113DC0D852B4DA9137D /* TimeBiteUI in Frameworks */ = {isa = PBXBuildFile; productRef = 2508409559792B53B6F4F906 /* TimeBiteUI */; };
 		FA5CB0398940C8D9EB72CEC0 /* TimeBiteData in Frameworks */ = {isa = PBXBuildFile; productRef = 4772DFE59005F2DF4A5861F6 /* TimeBiteData */; };
-		AAA100000000000000000001 /* Watch in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 540379A44D02B096882A292C /* TimeBiteWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-        AAA100000000000000000002 = {isa = PBXContainerItemProxy; containerPortal = 98F54143AB4E86B28C3AFEE0; proxyType = 1; remoteGlobalIDString = 80AB5F7AD126C9CD257EFDCD; remoteInfo = TimeBiteWatch; };
+		AAA100000000000000000002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 98F54143AB4E86B28C3AFEE0 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 80AB5F7AD126C9CD257EFDCD;
+			remoteInfo = TimeBiteWatch;
+		};
 /* End PBXContainerItemProxy section */
+
 /* Begin PBXCopyFilesBuildPhase section */
-        AAA100000000000000000003 = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = "$(CONTENTS_FOLDER_PATH)/Watch"; dstSubfolderSpec = 16; files = (AAA100000000000000000001, ); name = "Embed Watch Content"; runOnlyForDeploymentPostprocessing = 0; };
+		AAA100000000000000000003 /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				AAA100000000000000000001 /* TimeBiteWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
-/* Begin PBXTargetDependency section */
-        AAA100000000000000000004 = {isa = PBXTargetDependency; target = 80AB5F7AD126C9CD257EFDCD; targetProxy = AAA100000000000000000002; };
-/* End PBXTargetDependency section */
+
 /* Begin PBXFileReference section */
 		091BB70BDCB371A3B440A780 /* TimeBiteMac.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TimeBiteMac.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		540379A44D02B096882A292C /* TimeBiteWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TimeBiteWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -155,12 +170,12 @@
 				2C642D350A22EBBD72C128C6 /* Sources */,
 				0BED42D28EBA87729A068E2F /* Frameworks */,
 				2111C959B231DF1E4CABFCD0 /* Resources */,
-                AAA100000000000000000003 /* Embed Watch Content */,
+				AAA100000000000000000003 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-                AAA100000000000000000004,
+				AAA100000000000000000004 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				3D4BC1C61676FD0D937EF8B0 /* Apps/TimeBiteiOS */,
@@ -336,6 +351,14 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		AAA100000000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 80AB5F7AD126C9CD257EFDCD /* TimeBiteWatch */;
+			targetProxy = AAA100000000000000000002 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
 		1A1E238E1058B4AF9D7B0DB1 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -345,7 +368,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/Companion-Info.plist;
+				INFOPLIST_FILE = "Config/Companion-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.timebite.official.mac;
@@ -363,25 +386,29 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = Apps/TimeBiteiOS/TimeBiteiOS.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = DHFA4423Z8;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/Companion-Info.plist;
+				INFOPLIST_FILE = "Config/Companion-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "TimeBite displays your existing calendar events beside planned focus blocks so you can schedule without conflicts.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "TimeBite uses the camera to scan handwritten plans you choose to import.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "TimeBite uses your sleep and workout duration to show how your day is allocated.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "TimeBite connects to your local companion relay to display your action and allocated-time totals on Mac and M5Stack.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "TimeBite uses the microphone only when you choose to dictate a plan.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "TimeBite turns your dictated plan into editable goals and actions on your device.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "TimeBite uses your sleep and workout duration to show how your day is allocated.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.timebite.official.ios;
 				PRODUCT_NAME = TimeBiteiOS;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Debug;
 		};
@@ -393,7 +420,7 @@
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/Companion-Info.plist;
+				INFOPLIST_FILE = "Config/Companion-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.timebite.official.mac;
@@ -409,18 +436,22 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DHFA4423Z8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
-				INFOPLIST_KEY_WKWatchKitApp = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.timebite.official.ios;
-				SKIP_INSTALL = YES;
+				INFOPLIST_KEY_WKWatchKitApp = YES;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.timebite.official.ios.watchkitapp;
 				PRODUCT_NAME = TimeBiteWatch;
 				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
+				VERSIONING_SYSTEM = "apple-generic";
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Release;
@@ -431,25 +462,29 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = Apps/TimeBiteiOS/TimeBiteiOS.entitlements;
 				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = DHFA4423Z8;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = Config/Companion-Info.plist;
+				INFOPLIST_FILE = "Config/Companion-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "TimeBite displays your existing calendar events beside planned focus blocks so you can schedule without conflicts.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "TimeBite uses the camera to scan handwritten plans you choose to import.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "TimeBite uses your sleep and workout duration to show how your day is allocated.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "TimeBite connects to your local companion relay to display your action and allocated-time totals on Mac and M5Stack.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "TimeBite uses the microphone only when you choose to dictate a plan.";
 				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "TimeBite turns your dictated plan into editable goals and actions on your device.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "TimeBite uses your sleep and workout duration to show how your day is allocated.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.timebite.official.ios;
 				PRODUCT_NAME = TimeBiteiOS;
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
+				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
 		};
@@ -474,18 +509,22 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
-				CODE_SIGNING_ALLOWED = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = DHFA4423Z8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = TimeBite;
-				INFOPLIST_KEY_WKWatchKitApp = YES;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.timebite.official.ios;
-				SKIP_INSTALL = YES;
+				INFOPLIST_KEY_WKWatchKitApp = YES;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.timebite.official.ios.watchkitapp;
 				PRODUCT_NAME = TimeBiteWatch;
 				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
+				VERSIONING_SYSTEM = "apple-generic";
 				WATCHOS_DEPLOYMENT_TARGET = 10.0;
 			};
 			name = Debug;

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="TimeBite">
+  <rect width="512" height="512" rx="112" fill="#231c38"/>
+  <circle cx="256" cy="256" r="156" fill="none" stroke="#ffb84d" stroke-width="38" stroke-linecap="round" stroke-dasharray="735 245" transform="rotate(-90 256 256)"/>
+  <path d="M256 148v112l76 48" fill="none" stroke="#fff9ef" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="256" cy="256" r="20" fill="#fff9ef"/>
+</svg>

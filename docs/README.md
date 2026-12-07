@@ -2,6 +2,8 @@
 
 This folder contains the boilerplate documentation for the consolidated TimeBite repo.
 
+Current delivery boundaries and the companion rollout sequence are in [cross-platform delivery](architecture/cross-platform-delivery.md).
+
 ## Start here
 
 - [Product overview](product-overview.md)
